@@ -35,7 +35,7 @@ object WebFilter {
         val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val network = connectivity.activeNetwork ?: return true
         val caps = connectivity.getNetworkCapabilities(network) ?: return true
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && caps.isPrivateDnsBroken) return true
+        // A network whose Private DNS fails never passes Android's internet check.
         return !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
