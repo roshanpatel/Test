@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.provider.Settings
 
@@ -24,6 +25,18 @@ object WebFilter {
         val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val network = connectivity.activeNetwork ?: return null
         return connectivity.getLinkProperties(network)?.privateDnsServerName
+    }
+
+    /**
+     * Private DNS is set but not working (some Wi-Fi networks block it), so the phone has no
+     * internet. The setting must never be locked then, or there'd be no way to fix it.
+     */
+    fun isBroken(context: Context): Boolean {
+        val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = connectivity.activeNetwork ?: return true
+        val caps = connectivity.getNetworkCapabilities(network) ?: return true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && caps.isPrivateDnsBroken) return true
+        return !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
     fun copyHostname(context: Context) {

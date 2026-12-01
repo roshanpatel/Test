@@ -578,7 +578,11 @@ class MainActivity : Activity() {
         strictSwitches.forEach { it.update() }
 
         val filterHost = WebFilter.activeHostname(this)
-        if (filterHost != null) {
+        if (filterHost != null && WebFilter.isBroken(this)) {
+            filterStatus.text = "⚠ Private DNS is set but not working, so there's no internet. " +
+                "Jolt won't lock the setting while this lasts: try another network, or set Private DNS to Automatic."
+            filterStatus.setTextColor(Palette.ACCENT)
+        } else if (filterHost != null) {
             filterStatus.text = "✓ Private DNS is on: $filterHost"
             filterStatus.setTextColor(Palette.GOOD)
         } else {

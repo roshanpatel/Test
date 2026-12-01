@@ -258,10 +258,12 @@ class JoltService : AccessibilityService(), EngineUi {
 
     /**
      * The Private DNS dialog, while the web filter is on. Guarded whenever Jolt is running,
-     * locked or not, so the filter can't be quietly switched off.
+     * locked or not, so the filter can't be quietly switched off. Never while Private DNS is
+     * failing, though: then it's the only way to get the internet back.
      */
     private fun isDnsScreen(pkg: String) =
-        pkg.contains("settings") && isWebFilterOn() && screenMentions(pkg, "provider hostname")
+        pkg.contains("settings") && isWebFilterOn() && screenMentions(pkg, "provider hostname") &&
+            !WebFilter.isBroken(this)
 
     /** Cached, as this is checked on every Settings screen change. */
     private fun isWebFilterOn(): Boolean {

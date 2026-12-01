@@ -63,7 +63,8 @@ Getting round Jolt is harder too:
   newly installed social or video app;
 - during a block the Play Store and other app stores are blocked as well;
 - a guided setup turns on a family filter for the whole phone using Android's Private DNS
-  setting, and once it's on, the setting can't be changed while Jolt is running.
+  setting, and once it's on, the setting can't be changed while Jolt is running, except when
+  Private DNS isn't working (no internet), so it can always be fixed.
 
 If you add your own clips, one plays on the time check during the countdown, in place of the
 breathing circle: a reminder of what this is for, right when you choose. Videos can optionally
