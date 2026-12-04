@@ -48,6 +48,14 @@ class Prefs(context: Context) : StateStore, StatsStore {
         get() = sp.getInt(KEY_DAILY_MIN, 30)
         set(value) = sp.edit().putInt(KEY_DAILY_MIN, value).apply()
 
+    /**
+     * Apps Jolt added to the watched list by itself, so a mistaken one can be taken off again
+     * without touching apps the user ticked. Null for installs from before this was recorded.
+     */
+    var autoAdded: Set<String>?
+        get() = sp.getStringSet(KEY_AUTO_ADDED, null)?.toSet()
+        set(value) = sp.edit().putStringSet(KEY_AUTO_ADDED, value?.let(::HashSet)).apply()
+
     /** Watch every web browser, and newly installed social and video apps. */
     var autoWatch: Boolean
         get() = sp.getBoolean(KEY_AUTO_WATCH, true)
@@ -172,6 +180,7 @@ class Prefs(context: Context) : StateStore, StatsStore {
         const val KEY_DAILY_ON = "daily_limit_on"
         const val KEY_DAILY_MIN = "daily_limit_min"
         const val KEY_AUTO_WATCH = "auto_watch"
+        const val KEY_AUTO_ADDED = "auto_added"
         const val KEY_CLIP_SOUND = "clip_sound"
         const val KEY_REASON = "reason"
         const val KEY_STATS = "stats"

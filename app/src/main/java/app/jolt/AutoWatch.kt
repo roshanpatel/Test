@@ -12,14 +12,22 @@ import android.net.Uri
  */
 object AutoWatch {
     /**
-     * Apps that can open any web page. Apps that only open their own links don't count, and
-     * nor do games: some include a little web viewer (for ads or sign-in) that makes them look
-     * like a browser.
+     * Real browsers: apps that can open any web page *and* show a sign of being a browser
+     * (opening saved web pages, registering as a browser app, or handling web searches).
+     * Some games and other apps include a little web viewer (for ads or sign-in) that answers
+     * web links too; they don't count, and nor does anything labelled as a game.
      */
-    fun browsers(context: Context): Set<String> = webHandlers(context).filterNot { isGame(context, it) }.toSet()
+    fun browsers(context: Context): Set<String> {
+        val browserSigns = handlers(context, Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://jolt/page.html"), "text/html")) +
+            handlers(context, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER)) +
+            handlers(context, Intent(Intent.ACTION_WEB_SEARCH))
+        return (webHandlers(context) intersect browserSigns).filterNot { isGame(context, it) }.toSet()
+    }
 
-    private fun webHandlers(context: Context): Set<String> {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).addCategory(Intent.CATEGORY_BROWSABLE)
+    private fun webHandlers(context: Context): Set<String> =
+        handlers(context, Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).addCategory(Intent.CATEGORY_BROWSABLE))
+
+    private fun handlers(context: Context, intent: Intent): Set<String> {
         @Suppress("DEPRECATION")
         return context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL)
             .map { it.activityInfo.packageName }
@@ -36,15 +44,19 @@ object AutoWatch {
     }
 
     /**
-     * Adds any browser not yet watched, and un-watches games that an earlier version mistook
-     * for browsers. Returns the ones added.
+     * Adds any browser not yet watched, and un-watches apps an earlier version mistook for
+     * browsers (they answer web links but show no sign of being one). Returns the ones added.
      */
     fun sync(context: Context, prefs: Prefs): Set<String> {
         if (!prefs.autoWatch) return emptySet()
-        val mistaken = webHandlers(context).filter { it in prefs.watched && isGame(context, it) }
-        if (mistaken.isNotEmpty()) prefs.watched = prefs.watched - mistaken.toSet()
-        val added = browsers(context) - prefs.watched
+        val real = browsers(context)
+        // Before auto-added apps were recorded, any watched web-link app may have been ours.
+        val ours = prefs.autoAdded ?: webHandlers(context)
+        val mistaken = ours.filter { it in prefs.watched && it !in real }.toSet()
+        if (mistaken.isNotEmpty()) prefs.watched = prefs.watched - mistaken
+        val added = real - prefs.watched
         if (added.isNotEmpty()) prefs.watched = prefs.watched + added
+        prefs.autoAdded = (ours - mistaken) + added
         return added
     }
 
@@ -60,6 +72,7 @@ object AutoWatch {
         val social = info.category == ApplicationInfo.CATEGORY_SOCIAL || info.category == ApplicationInfo.CATEGORY_VIDEO
         if (!social && pkg !in browsers(context)) return false
         prefs.watched = prefs.watched + pkg
+        prefs.autoAdded = (prefs.autoAdded ?: emptySet()) + pkg
         return true
     }
 
