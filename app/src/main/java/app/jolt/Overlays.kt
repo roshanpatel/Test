@@ -317,6 +317,8 @@ class Overlays(private val service: AccessibilityService) {
         celebration: Celebration?,
         explanation: String,
         myReason: String,
+        /** The app that was blocked, named in small print so a surprise block can be explained. */
+        trigger: String?,
         clipSound: Boolean,
         onDismiss: () -> Unit,
     ) {
@@ -356,6 +358,9 @@ class Overlays(private val service: AccessibilityService) {
                 spaced(ctx, top = 14),
             )
             addView(countdown, spaced(ctx, top = 2))
+            if (celebration == null && trigger != null) {
+                addView(centered("Blocked: $trigger", 12f, Palette.MUTED), spaced(ctx, top = 4))
+            }
             addView(
                 ctx.pillButton("OK", Palette.NEUTRAL) {
                     hideBlock()

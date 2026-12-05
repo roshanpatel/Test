@@ -45,6 +45,8 @@ class JoltService : AccessibilityService(), EngineUi {
     private var lastTamperCheck = 0L
     private var lastLockedNotice = 0L
     private var watchdogRunning = false
+    /** The app on screen when a block screen last appeared, shown on it to explain why. */
+    private var blockTrigger: String? = null
     private var receiverRegistered = false
     private var webFilterCheckedAt = 0L
     private var webFilterOn = false
@@ -113,6 +115,7 @@ class JoltService : AccessibilityService(), EngineUi {
         if (!::engine.isInitialized) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName || pkg == SYSTEM_UI) return
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) blockTrigger = pkg
 
         val cls = event.className?.toString()
         val watched = pkg in prefs.watched
@@ -178,6 +181,7 @@ class JoltService : AccessibilityService(), EngineUi {
     private fun checkScreen() {
         val pkg = activeWindowPackage() ?: return
         if (pkg == packageName || pkg == SYSTEM_UI) return
+        blockTrigger = pkg
         val blocked = engine.isBlocked
         if (guardActive() && isTamperScreen(pkg, blocked)) {
             kickOut()
@@ -324,6 +328,7 @@ class JoltService : AccessibilityService(), EngineUi {
             celebration = if (reason == BlockReason.PANIC) celebration() else null,
             explanation = explain(reason),
             myReason = prefs.reason,
+            trigger = blockTrigger?.let { AutoWatch.label(this, it) },
             clipSound = prefs.clipSound,
             onDismiss = ::goHome,
         )
